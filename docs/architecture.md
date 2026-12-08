@@ -1,88 +1,88 @@
-# Архитектурные решения GhostPad
+# GhostPad Architecture Decisions
 
-Документ фиксирует ключевые проектные решения, принятые при разработке **GhostPad** в инженерном стиле [keyswitcher](https://github.com/ladon3434/keyswitcher).
+This document records the key engineering and design decisions made while building **GhostPad**, following the minimalist style of [keyswitcher](https://github.com/ladon3434/keyswitcher).
 
-## 1. Цели и ограничения
+## 1. Goals & Constraints
 
-- **Назначение:** минималистичный полупрозрачный оверлей-шпаргалка поверх рабочих окон (в первую очередь под Razer Tartarus V2 и Unreal Engine, с универсальной архитектурой под любые кейпады).
-- **Минимализм (как в `keyswitcher`):** нативный C++, ноль сторонних библиотек, один портативный `.exe`, минимальное потребление CPU/RAM (0% CPU в простое), мгновенный запуск, иконка в системном трее и автозапуск с Windows.
-- **Ненавязчивость:** режим click-through (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`), оверлей никогда не перехватывает фокус и пропускает клики мыши в активное приложение.
-
----
-
-## 2. Принятые решения (ADR)
-
-### ADR-01: Стек и сборка — чистый C++20 + WinAPI + `build.cmd` (MSVC)
-- **Решение:** собираем проект напрямую через `build.cmd` (`cl` + `rc`) с флагами `/std:c++20 /O1 /Os /MT /GR- /W4 /WX`, без CMake, vcpkg и сторонних пакетов.
-- **Почему:** полностью повторяет минималистичный цикл сборки `keyswitcher` и CI в GitHub Actions. Статическая линковка CRT (`/MT`) позволяет использовать безопасные контейнеры STL (`std::vector`, `std::string`, `std::unordered_map`) для динамического JSON-парсера и профилей при сохранении полностью автономного бинарника (~257 КБ без зависимостей от `vcruntime140.dll`).
-- **Резервный поиск MSVC:** `build.cmd` сначала использует `vswhere.exe`, а при его недоступности сканирует `%ProgramFiles%\Microsoft Visual Studio\*\*\VC\Auxiliary\Build\vcvars64.bat`.
-
-### ADR-02: Рендеринг — Direct2D + DirectWrite через `UpdateLayeredWindow`
-- **Решение:** рендер выполняется в 32-битный premultiplied BGRA DIB (`ID2D1DCRenderTarget`) с `D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE` и выводится в окно через `UpdateLayeredWindow`.
-- **Почему:**
-  - Честная попиксельная прозрачность: идеально сглаженные скруглённые углы панели и клавиш без артефактов GDI и без системных рамок DWM.
-  - Масштабирование `scale * (dpi / 96.0)` выполняется через `ID2D1RenderTarget::SetDpi`, благодаря чему вся вёрстка описывается в логических DIP и остаётся чёткой на любых HiDPI-мониторах (Per-Monitor DPI V2).
-  - Глобальная прозрачность (`opacity`) применяется через `BLENDFUNCTION::SourceConstantAlpha` без пересчёта цветов.
-
-### ADR-03: Только просмотрщик + Live Reload JSON (без встроенного редактора в v1)
-- **Решение:** редактирование раскладок происходит в текстовом редакторе; GhostPad отслеживает изменения файлов в корневой папке, `devices/` и `profiles/` в отдельном фоновом потоке (`FindFirstChangeNotificationW`) и перезагружает конфиги с дебаунсом 180 мс.
-- **Почему:** не раздувает UI и код, сохраняет минимализм, а дебаунс корректно переживает атомарные сохранения из VS Code, Notepad++ и других редакторов.
-
-### ADR-04: Универсальная свободная геометрия в JSON (`devices/` + `profiles/`)
-- **Решение:** координаты кнопок не зашиты в код — они задаются в логических единицах сетки (`x`, `y`, `w`, `h`, `shape`: `rect`/`round`/`pill`/`paddle`, `badge`) в файлах `devices/*.json`. Профиль в `profiles/*.json` ссылается на устройство через `"device": "tartarus-v2"` и при желании может переопределить или задать массив `"keys"` прямо внутри себя.
-- **Почему:**
-  - Можно создать 5–10 профилей под разные программы для Tartarus V2 без копирования 28 координат кнопок в каждый файл.
-  - Легко добавить любой другой кейпад (Tartarus Pro, Orbweaver, Azeron, макропад), просто положив новый файл в `devices/`.
-  - Встроенный фолбэк `makeBuiltinTartarusDevice()` гарантирует запуск даже при отсутствии папки `devices/`.
-
-### ADR-05: Слои и ограничение Razer Synapse Hypershift
-- **Проблема (подтверждено эмпирически через Raw Input / HID):** если в Razer Synapse 4 на клавишу `20` назначена нативная функция **Razer Hypershift**, драйвер Synapse полностью поглощает нажатие внутри себя и не отдаёт в Windows никаких событий — ни через `WH_KEYBOARD_LL`, ни через `WM_INPUT` (ни по одному из 8 HID-интерфейсов Tartarus V2 `VID 1532 / PID 022B`).
-- **Решение:**
-  1. **Отображение Hypershift прямо на клавишах (`showSecondaryLayer`, включено по умолчанию):** в правом верхнем углу каждой клавиши основного слоя выводится фиолетовая подпись действия из второго слоя (`Lit`, `Select`, `Persp`, `Console` и т.д.). При нажатии Hypershift-комбинации (например `Shift+1` или `Alt+4`) соответствующая клавиша вспыхивает фиолетовым прямо на основном слое.
-  2. **Быстрое переключение полного вида слоя двойным тапом `Alt+Alt` (`layerHotkey`):** двойной тап по круглой кнопке `Alt` под большим пальцем переключает оверлей целиком на слой `Hypershift` и обратно (а также доступны `trigger`/`triggerMode`, меню трея и клик по плашке слоя в разблокированном режиме).
-
-### ADR-06: Подсветка нажатых клавиш в реальном времени
-- **Решение:** лёгкие хуки `WH_KEYBOARD_LL` и `WH_MOUSE_LL` не делают тяжёлой работы в колбэках — только отправляют `WM_APP_KEY` в главное окно.
-- **Логика сопоставления:**
-  - Модификаторы (`Ctrl`, `Shift`, `Alt`, `Win`) подсвечиваются всё время удержания.
-  - Обычные клавиши (`W`, `A`, `S`, `D`, `F`) горят пока удерживаются; при этом, если на слое есть точное совпадение с модификатором (например `Ctrl+Z` или `Shift+1`), оно имеет приоритет над одиночной клавишей.
-  - Комбинации с модификаторами и прокрутка колеса (`WheelUp`/`WheelDown`) дают короткую вспышку (280 мс) с плавным затуханием. Таймер анимации (33 мс) запускается только на время активных вспышек и останавливается сразу после их завершения.
-
-### ADR-07: Автопереключение профиля по активному окну
-- **Решение:** используется событийный хук `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` вместо поллинга по таймеру. По `HWND` извлекается имя исполняемого файла (`QueryFullProcessImageNameW`), сравнивается без учёта регистра с массивом `"process"` в профилях.
-- **Поведение:** при совпадении переключается профиль; если включён пункт «Скрывать в других программах» (`hideWhenNoMatch`), оверлей автоматически скрывается на несовпавших окнах и возвращается при возврате в целевое приложение (уважая ручное скрытие хоткеем `Esc+Esc`).
-
-### ADR-09: Двойные нажатия (double-tap) как хоткеи (`Esc+Esc`, `Ctrl+Ctrl`)
-- **Решение:** парсер [keys.h](../src/keys.h) поддерживает синтаксис двойного нажатия (`Esc+Esc`, `2xEsc`, `Double+Esc`, `Ctrl+Ctrl`), а детектор в `onKeyEvent` отслеживает два коротких одиночных нажатия (`<= 320 мс` удержание, `<= 380 мс` пауза, сброс при нажатии другой клавиши или клике мыши — по аналогии с `keyswitcher`).
-- **Почему:** позволяет включать и выключать оверлей прямо с левой руки на Tartarus V2 (например, двойным тапом по `01 = Esc`), не тянувшись к основной клавиатуре и не ломая одиночный `Esc` в Unreal Engine. По умолчанию `toggleHotkey` установлен в `Esc+Esc`.
-
-### ADR-08: Перемещение, масштаб и хранение настроек
-- **Решение:**
-  - В обычном режиме оверлей полностью прозрачен для мыши. Пункт трея **«Разблокировать позицию»** временно снимает `WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`, показывает пунктирную янтарную рамку и позволяет перетаскивать окно ЛКМ, менять масштаб колесом мыши (50%–200%) и закреплять обратно по ПКМ или `Esc`.
-  - `config.json` хранит переносимые настройки и хоткеи (участвует в Live Reload).
-  - Реестр `HKCU\Software\GhostPad` хранит позицию окна (`PosX`, `PosY`), масштаб, прозрачность и флаги меню трея.
-  - Автозапуск реализован в `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` с учётом `StartupApproved\Run` — идентично `keyswitcher`.
-  - При запуске `build\ghostpad.exe` из репозитория автоматически подхватываются `config.json`, `devices/` и `profiles/` из родительской директории.
+- **Purpose:** A minimalist semi-transparent HUD overlay cheat-sheet over active work windows (primarily tailored for Razer Tartarus V2 and Unreal Engine, with a universal architecture supporting any keypad).
+- **Minimalism (matching `keyswitcher`):** Native C++, zero third-party libraries, single portable `.exe`, negligible CPU/RAM usage (0% CPU when idle), instant startup, system tray icon, and Start with Windows support.
+- **Unobtrusiveness:** Click-through mode (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`) — the overlay never steals focus and passes mouse clicks straight through to the active application.
 
 ---
 
-## 3. Структура исходников
+## 2. Architectural Decision Records (ADR)
 
-| Файл | Ответственность |
+### ADR-01: Stack & Build — Plain C++20 + WinAPI + `build.cmd` (MSVC)
+- **Decision:** Build directly with `build.cmd` (`cl` + `rc`) using `/std:c++20 /O1 /Os /MT /GR- /W4 /WX`, without CMake, vcpkg, or external packages.
+- **Rationale:** Mirrors `keyswitcher`'s lightweight build loop and GitHub Actions CI. Static CRT linking (`/MT`) lets us use safe STL containers (`std::vector`, `std::string`, `std::unordered_map`) for the dynamic JSON parser and profiles while keeping a single self-contained binary (~257 KB with zero `vcruntime140.dll` dependency).
+- **MSVC Discovery Fallback:** `build.cmd` queries `vswhere.exe` first and falls back to scanning `%ProgramFiles%\Microsoft Visual Studio\*\*\VC\Auxiliary\Build\vcvars64.bat`.
+
+### ADR-02: Rendering — Direct2D + DirectWrite via `UpdateLayeredWindow`
+- **Decision:** Render into a 32-bit premultiplied BGRA DIB (`ID2D1DCRenderTarget`) with `D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE` and present via `UpdateLayeredWindow`.
+- **Rationale:**
+  - True per-pixel alpha: smooth antialiased rounded corners on the HUD card and keycaps with no GDI alpha artifacts and no DWM window chrome.
+  - Scaling `scale * (dpi / 96.0)` is handled via `ID2D1RenderTarget::SetDpi`, so all layout math stays in logical DIPs and renders crisply on Per-Monitor DPI V2 displays.
+  - Global `opacity` is applied through `BLENDFUNCTION::SourceConstantAlpha` without re-tinting individual elements.
+
+### ADR-03: Viewer + Live Reload JSON (No In-App Editor in v1)
+- **Decision:** Layouts are edited in any text editor; GhostPad watches the app root, `devices/`, and `profiles/` on a background thread (`FindFirstChangeNotificationW`) and reloads configs after a 180 ms debounce.
+- **Rationale:** Keeps UI and codebase minimal, while the debounce handles atomic saves from VS Code, Notepad++, and other editors cleanly.
+
+### ADR-04: Universal Free-Coordinate Geometry in JSON (`devices/` + `profiles/`)
+- **Decision:** Button geometry is never hardcoded — it is defined in logical grid units (`x`, `y`, `w`, `h`, `shape`: `rect`/`round`/`pill`/`paddle`, `badge`) inside `devices/*.json`. Each profile in `profiles/*.json` references a device via `"device": "tartarus-v2"` and may optionally define or override `"keys"` inline.
+- **Rationale:**
+  - Multiple app profiles for Tartarus V2 share one geometry file without duplicating 28 button coordinates.
+  - Any other keypad (Tartarus Pro, Orbweaver, Azeron, custom macropad) can be added by dropping a JSON file into `devices/`.
+  - A built-in `makeBuiltinTartarusDevice()` fallback ensures the app still runs cleanly even if `devices/` is missing.
+
+### ADR-05: Layers & Razer Synapse Hypershift Limitation
+- **Problem (empirically verified via Raw Input / HID):** When key `20` is bound to native **Razer Hypershift** in Razer Synapse 4, Synapse's driver absorbs the key internally and emits no Windows events — neither via `WH_KEYBOARD_LL` nor via `WM_INPUT` across any of the 8 HID interfaces of Razer Tartarus V2 (`VID 1532 / PID 022B`).
+- **Decision:**
+  1. **Inline Hypershift hints on keycaps (`showSecondaryLayer`, enabled by default):** The top-right corner of each keycap on the primary layer displays the secondary-layer action label in purple (`Lit`, `Select`, `Persp`, `Console`, etc.). Triggering a Hypershift binding (e.g. `Shift+1` or `Alt+4`) flashes that keycap purple directly on the primary view.
+  2. **Instant full-layer toggle via `Alt+Alt` (`layerHotkey`):** Double-tapping the thumb `Alt` button switches the entire overlay to the `Hypershift` layer and back (in addition to `trigger`/`triggerMode`, the tray menu, and clicking layer pills while unlocked).
+
+### ADR-06: Real-Time Keypress Highlight
+- **Decision:** Lightweight `WH_KEYBOARD_LL` and `WH_MOUSE_LL` callbacks perform no heavy work and simply post `WM_APP_KEY` messages to the UI thread.
+- **Matching Rules:**
+  - Modifiers (`Ctrl`, `Shift`, `Alt`, `Win`) remain lit while held.
+  - Plain keys (`W`, `A`, `S`, `D`, `F`) remain lit while held; if an exact modified combo exists on the active layer (e.g. `Ctrl+Z` or `Shift+1`), it takes precedence over the unmodified key.
+  - Modified combos and scroll wheel events (`WheelUp`/`WheelDown`) trigger a 280 ms fade-out flash. The 33 ms animation timer runs only while flashes are active and stops immediately afterward.
+
+### ADR-07: Active Window Profile Auto-Switch
+- **Decision:** Event-driven `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` instead of timer polling. Extracts the foreground executable name (`QueryFullProcessImageNameW`) and matches case-insensitively against each profile's `"process"` array.
+- **Behavior:** Switches automatically on match; when **Hide on Unmatched Apps** (`hideWhenNoMatch`) is enabled, hides the overlay on unmatched windows and restores it when returning to a matched app (respecting manual hide via `Esc+Esc`).
+
+### ADR-08: Repositioning, Scaling & Settings Persistence
+- **Decision:**
+  - Normally the overlay is click-through. Toggling **Unlock Position** in the tray temporarily removes `WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`, draws an amber dashed border, and enables left-drag moving, mouse-wheel scaling (50%–200%), clicking layer pills, and locking back via right-click or `Esc`.
+  - `config.json` stores portable defaults and hotkeys (supports Live Reload).
+  - Registry `HKCU\Software\GhostPad` persists window position (`PosX`, `PosY`), scale, opacity, and tray toggles.
+  - Autostart uses `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` and `StartupApproved\Run`, identical to `keyswitcher`.
+  - Running `build\ghostpad.exe` directly from the repository automatically resolves `config.json`, `devices/`, and `profiles/` from the parent folder.
+
+### ADR-09: Double-Tap Hotkeys (`Esc+Esc`, `Alt+Alt`, `Ctrl+Ctrl`)
+- **Decision:** [keys.h](../src/keys.h) supports double-tap syntax (`Esc+Esc`, `Alt+Alt`, `2xEsc`, `Double+Esc`, `Ctrl+Ctrl`), and `onKeyEvent` detects two quick lone taps (hold `<= 320 ms`, gap `<= 380 ms`, cancelled by any other key or mouse click — matching `keyswitcher`'s tap detector).
+- **Rationale:** Lets you toggle overlay visibility (`Esc+Esc`) and layers (`Alt+Alt`) directly with your left hand on Tartarus V2 without reaching for the main keyboard or breaking normal `Esc` / `Alt+drag` usage in Unreal Engine.
+
+---
+
+## 3. Source Structure
+
+| File | Responsibility |
 | --- | --- |
-| `src/json.h` | Собственный UTF-8 JSON-парсер (поддержка `\uXXXX`, суррогатных пар, комментариев `//` и `/* */`) |
-| `src/keys.h` | Парсер комбинаций клавиш (`Ctrl+Shift+S`, `Alt+\``, `F13`, `WheelUp` и др.) и конвертация в Win32 VK/модификаторы |
-| `src/model.h` | Модели данных: `Device`, `KeyGeom`, `Profile`, `Layer`, `KeyBind`, `Config` |
-| `src/loader.h` | Загрузка `config.json`, `devices/*.json`, `profiles/*.json`, парсинг HEX-цветов и встроенный фолбэк Tartarus V2 |
-| `src/renderer.h` | Direct2D/DirectWrite рендер в premultiplied DIB + `UpdateLayeredWindow` + hit-test плашек слоёв |
-| `src/ghostpad.cpp` | Точка входа, трей (RU/EN), реестр/автозапуск, хуки клавиатуры/мыши, `SetWinEventHook`, Live Reload, drag & scale |
-| `src/version.h`, `src/ghostpad.rc` | Версия продукта и ресурс иконки |
-| `tools/make-icon.ps1` | Генератор многоразмерной иконки `res/ghostpad.ico` (16–64 px) |
+| `src/json.h` | Zero-dependency UTF-8 JSON parser (`\uXXXX`, surrogate pairs, `//` and `/* */` comments) |
+| `src/keys.h` | Key combo & double-tap parser (`Ctrl+Shift+S`, `Esc+Esc`, `Alt+Alt`, `F13`, `WheelUp`) and Win32 VK/modifier mapping |
+| `src/model.h` | Core data models: `Device`, `KeyGeom`, `Profile`, `Layer`, `KeyBind`, `Config` |
+| `src/loader.h` | Loads `config.json`, `devices/*.json`, `profiles/*.json`, parses HEX colors, and provides a built-in Tartarus V2 fallback |
+| `src/renderer.h` | Direct2D/DirectWrite renderer to premultiplied DIB + `UpdateLayeredWindow` + layer pill hit-testing |
+| `src/ghostpad.cpp` | Entry point, tray icon/menu (EN/RU), registry & autostart, keyboard/mouse hooks, `SetWinEventHook`, Live Reload, drag & scale |
+| `src/version.h`, `src/ghostpad.rc` | Version metadata and icon resource |
+| `tools/make-icon.ps1` | Multi-size icon generator for `res/ghostpad.ico` (16–64 px) |
 
 ---
 
-## 4. Известные ограничения и идеи на будущее
+## 4. Known Limitations & Future Ideas
 
-- **UIPI (окна с правами администратора):** Windows не доставляет события `WH_KEYBOARD_LL` / `WH_MOUSE_LL` из elevated-окон в обычный процесс — для подсветки нажатий в таких окнах GhostPad нужно запускать от имени администратора (как и `keyswitcher`).
-- **Импорт `.synapse4`:** экспортированный профиль Razer Synapse 4 представляет собой JSON с Base64-матрицей клавиш — в будущем можно добавить утилиту конвертации `.synapse4` → `profiles/*.json`.
-- **Полноэкранные эксклюзивные приложения (Exclusive Fullscreen):** оверлей работает поверх оконного и Borderless Windowed режимов (стандарт для Unreal Editor и рабочего софта).
+- **UIPI (elevated windows):** Windows does not deliver `WH_KEYBOARD_LL` / `WH_MOUSE_LL` events from elevated (administrator) windows to a non-elevated process — run GhostPad elevated to highlight keys or trigger double-tap hotkeys over elevated apps (same as `keyswitcher`).
+- **`.synapse4` importer:** Exported Razer Synapse 4 profiles are JSON files containing a Base64-encoded key matrix — a one-way converter (`.synapse4` → `profiles/*.json`) can be added in the future (reverse import into Synapse 4 is blocked by Synapse's internal profile `"hash"` integrity check).
+- **Exclusive Fullscreen apps:** The overlay works over Windowed and Borderless Windowed modes (standard for Unreal Editor and desktop creative apps).
