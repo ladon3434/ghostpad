@@ -74,8 +74,9 @@ This document records the key engineering and design decisions made while buildi
 | `src/keys.h` | Key combo & double-tap parser (`Ctrl+Shift+S`, `Esc+Esc`, `Alt+Alt`, `F13`, `WheelUp`) and Win32 VK/modifier mapping |
 | `src/model.h` | Core data models: `Device`, `KeyGeom`, `Profile`, `Layer`, `KeyBind`, `Config` |
 | `src/loader.h` | Loads `config.json`, `devices/*.json`, `profiles/*.json`, parses HEX colors, and provides a built-in Tartarus V2 fallback |
+| `src/i18n.h` | 14-language UI string table (EN, RU, UK, DE, FR, ES, IT, PT, PL, TR, JA, KO, ZH-CN, ZH-TW) selected via `GetUserDefaultUILanguage()` |
 | `src/renderer.h` | Direct2D/DirectWrite renderer to premultiplied DIB + `UpdateLayeredWindow` + layer pill hit-testing |
-| `src/ghostpad.cpp` | Entry point, tray icon/menu (EN/RU), registry & autostart, keyboard/mouse hooks, `SetWinEventHook`, Live Reload, drag & scale |
+| `src/ghostpad.cpp` | Entry point, tray icon/menu, registry & autostart, keyboard/mouse hooks, `SetWinEventHook`, Live Reload, drag & scale |
 | `src/version.h`, `src/ghostpad.rc` | Version metadata and icon resource |
 | `tools/make-icon.ps1` | Multi-size icon generator for `res/ghostpad.ico` (16–64 px) |
 

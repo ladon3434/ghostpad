@@ -3,7 +3,7 @@
 [![Build](https://github.com/ladon3434/ghostpad/actions/workflows/build.yml/badge.svg)](https://github.com/ladon3434/ghostpad/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**English** · [Русский](docs/i18n/README.ru.md)
+**English** · [Русский](docs/i18n/README.ru.md) · [Українська](docs/i18n/README.uk.md) · [Deutsch](docs/i18n/README.de.md) · [Français](docs/i18n/README.fr.md) · [Español](docs/i18n/README.es.md) · [Italiano](docs/i18n/README.it.md) · [Português](docs/i18n/README.pt.md) · [Polski](docs/i18n/README.pl.md) · [Türkçe](docs/i18n/README.tr.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [简体中文](docs/i18n/README.zh-CN.md) · [繁體中文](docs/i18n/README.zh-TW.md)
 
 ![GhostPad Preview](docs/preview.png)
 
@@ -18,7 +18,11 @@ A minimalist, zero-dependency Windows overlay HUD for gaming keypads (Razer Tart
 - **Auto-switch by active window** — automatically switches profiles based on the foreground executable (e.g. `UnrealEditor.exe`), with an optional «Hide on Unmatched Apps» mode.
 - **Real-time keypress highlight** — pressed keys, combos, and scroll wheel ticks glow live on the HUD.
 - **Interactive move & scale** — toggle **Unlock Position** in the tray menu to drag the overlay anywhere, scroll the mouse wheel to scale (50%–200%), click layer pills directly, and right-click or press `Esc` to lock back.
-- **Tray utility** — left-click tray icon to show/hide, right-click for profiles, layers, opacity presets, options, and **Start with Windows**. Follows Windows display language (English / Russian).
+- **Tray utility** — left-click tray icon to show/hide, right-click for profiles, layers, opacity presets, options, and **Start with Windows**.
+
+## Languages
+
+The tray menu and unlock banner follow the Windows display language: English, Russian, Ukrainian, German, French, Spanish, Italian, Portuguese, Polish, Turkish, Japanese, Korean, Chinese (Simplified and Traditional). Other languages fall back to English.
 
 ## Controls
 

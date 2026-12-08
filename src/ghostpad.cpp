@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 
+#include "i18n.h"
 #include "loader.h"
 #include "renderer.h"
 #include "version.h"
@@ -60,67 +61,8 @@ constexpr wchar_t RUN_KEY[]      = L"Software\\Microsoft\\Windows\\CurrentVersio
 constexpr wchar_t APPROVED_KEY[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
 constexpr wchar_t APP_NAME[]     = L"GhostPad";
 
-struct UiStrings {
-    const wchar_t* showOverlay;
-    const wchar_t* unlockPos;
-    const wchar_t* profiles;
-    const wchar_t* layers;
-    const wchar_t* opacity;
-    const wchar_t* autoSwitch;
-    const wchar_t* hideUnmatched;
-    const wchar_t* highlightKeys;
-    const wchar_t* showKeyIds;
-    const wchar_t* showSecondary;
-    const wchar_t* reloadConfigs;
-    const wchar_t* openFolder;
-    const wchar_t* resetPosition;
-    const wchar_t* autostart;
-    const wchar_t* exit;
-    const wchar_t* unlockHint;
-};
-
-constexpr UiStrings UI_EN = {
-    L"Show Overlay",
-    L"Unlock Position (Move / Scale)",
-    L"Profiles",
-    L"Layers",
-    L"Opacity",
-    L"Auto-switch by Active App",
-    L"Hide on Unmatched Apps",
-    L"Highlight Pressed Keys",
-    L"Show Key Numbers",
-    L"Show Hypershift on Keys",
-    L"Reload Configs",
-    L"Open Profiles Folder",
-    L"Reset Position & Scale",
-    L"Start with Windows",
-    L"Exit",
-    L"Drag to move \u00B7 Scroll to resize \u00B7 Right-click to lock",
-};
-
-constexpr UiStrings UI_RU = {
-    L"Показать оверлей",
-    L"Разблокировать позицию (двигать / масштаб)",
-    L"Профили",
-    L"Слои",
-    L"Прозрачность",
-    L"Автопереключение по окну",
-    L"Скрывать в других программах",
-    L"Подсветка нажатых клавиш",
-    L"Показывать номера клавиш",
-    L"Показывать Hypershift на клавишах",
-    L"Перезагрузить конфиги",
-    L"Открыть папку профилей",
-    L"Сбросить позицию и масштаб",
-    L"Запускать вместе с Windows",
-    L"Выход",
-    L"Тяните мышью \u00B7 Колесо — масштаб \u00B7 ПКМ — закрепить",
-};
-
-const UiStrings& uiText() {
-    const WORD primary = PRIMARYLANGID(GetUserDefaultUILanguage());
-    return (primary == LANG_RUSSIAN) ? UI_RU : UI_EN;
-}
+using gp::UiStrings;
+using gp::uiText;
 
 // Global app state
 HWND g_wnd = nullptr;
