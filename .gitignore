@@ -10,7 +10,8 @@ build/
 
 # IDE / editor
 .vs/
-.vscode/
+.vscode/*
+!.vscode/c_cpp_properties.json
 .idea/
 *.user
 *.suo
