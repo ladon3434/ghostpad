@@ -1,0 +1,12 @@
+{
+  "toggleHotkey": "Esc+Esc",
+  "layerHotkey": "Alt+Alt",
+  "defaultProfile": "Unreal Engine",
+  "opacity": 0.86,
+  "scale": 1.0,
+  "autoSwitch": true,
+  "hideWhenNoMatch": false,
+  "highlightKeys": true,
+  "showKeyIds": true,
+  "showSecondaryLayer": true
+}

@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: cmd
+        run: build.cmd
+
+      - name: Package portable archive
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/ghostpad | Out-Null
+          Copy-Item build/ghostpad.exe dist/ghostpad/
+          Copy-Item config.json dist/ghostpad/
+          Copy-Item -Recurse devices dist/ghostpad/
+          Copy-Item -Recurse profiles dist/ghostpad/
+          Compress-Archive -Path dist/ghostpad/* -DestinationPath build/ghostpad-win64.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ghostpad
+          path: |
+            build/ghostpad.exe
+            build/ghostpad-win64.zip
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/ghostpad.exe
+            build/ghostpad-win64.zip
+          generate_release_notes: true

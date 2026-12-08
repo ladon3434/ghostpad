@@ -1,0 +1,94 @@
+{
+  "name": "Unreal Engine",
+  "device": "tartarus-v2",
+  "process": ["UnrealEditor.exe", "UE4Editor.exe"],
+  "defaultLayer": "main",
+  "layers": [
+    {
+      "id": "main",
+      "name": "Main",
+      "accent": "#38BDF8",
+      "keys": {
+        "01": { "label": "Esc", "key": "Esc", "color": "#94A3B8" },
+        "02": { "label": "Undo", "sub": "Ctrl+Z", "key": "Ctrl+Z", "color": "#60A5FA" },
+        "03": { "label": "Redo", "sub": "Ctrl+Y", "key": "Ctrl+Y", "color": "#60A5FA" },
+        "04": { "label": "Dup", "sub": "Ctrl+D", "key": "Ctrl+D", "color": "#60A5FA" },
+        "05": { "label": "Delete", "key": "Delete", "color": "#EF4444" },
+
+        "06": { "label": "Game", "sub": "G", "key": "G", "color": "#A78BFA" },
+        "07": { "label": "Select", "sub": "Q", "key": "Q", "color": "#22C55E" },
+        "08": { "label": "W", "key": "W", "color": "#3B82F6" },
+        "09": { "label": "Rotate", "sub": "E", "key": "E", "color": "#22C55E" },
+        "10": { "label": "Scale", "sub": "R", "key": "R", "color": "#22C55E" },
+
+        "11": { "label": "Shift", "key": "Shift", "color": "#E2E8F0" },
+        "12": { "label": "A", "key": "A", "color": "#3B82F6" },
+        "13": { "label": "S", "key": "S", "color": "#3B82F6" },
+        "14": { "label": "D", "key": "D", "color": "#3B82F6" },
+        "15": { "label": "Focus", "sub": "F", "key": "F", "color": "#F59E0B" },
+
+        "16": { "label": "Ctrl", "key": "Ctrl", "color": "#E2E8F0" },
+        "17": { "label": "V-Snap", "sub": "V", "key": "V", "color": "#14B8A6" },
+        "18": { "label": "Hide", "sub": "H", "key": "H", "color": "#14B8A6" },
+        "19": { "label": "Floor", "sub": "End", "key": "End", "color": "#14B8A6" },
+
+        "wheel_up":    { "label": "Grid +", "sub": "]", "key": "]", "color": "#38BDF8" },
+        "wheel_click": { "label": "Drawer", "sub": "C+Spc", "key": "Ctrl+Space", "color": "#38BDF8" },
+        "wheel_down":  { "label": "Grid -", "sub": "[", "key": "[", "color": "#38BDF8" },
+
+        "thumb_top":   { "label": "Alt", "key": "Alt", "color": "#E2E8F0" },
+
+        "dpad_up":     { "label": "Play", "sub": "Alt+P", "key": "Alt+P", "color": "#22C55E" },
+        "dpad_left":   { "label": "Browse", "sub": "Ctrl+B", "key": "Ctrl+B", "color": "#F59E0B" },
+        "dpad_right":  { "label": "Full", "sub": "F11", "key": "F11", "color": "#A855F7" },
+        "dpad_down":   { "label": "Save", "sub": "Ctrl+S", "key": "Ctrl+S", "color": "#3B82F6" },
+
+        "20":          { "label": "Hypershift", "sub": "Hold", "key": "F13", "color": "#C084FC" }
+      }
+    },
+    {
+      "id": "hypershift",
+      "name": "Hypershift",
+      "accent": "#C084FC",
+      "trigger": "F13",
+      "triggerMode": "hold",
+      "keys": {
+        "01": { "label": "Lit", "sub": "Alt+4", "key": "Alt+4", "color": "#F59E0B" },
+        "02": { "label": "Unlit", "sub": "Alt+3", "key": "Alt+3", "color": "#F59E0B" },
+        "03": { "label": "Wire", "sub": "Alt+2", "key": "Alt+2", "color": "#F59E0B" },
+        "04": { "label": "Eject", "sub": "F8", "key": "F8", "color": "#EF4444" },
+        "05": { "label": "Save All", "sub": "C+S+S", "key": "Ctrl+Shift+S", "color": "#3B82F6" },
+
+        "06": { "label": "Select", "sub": "S+1", "key": "Shift+1", "color": "#22C55E" },
+        "07": { "label": "Land", "sub": "S+2", "key": "Shift+2", "color": "#22C55E" },
+        "08": { "label": "Foliage", "sub": "S+3", "key": "Shift+3", "color": "#22C55E" },
+        "09": { "label": "Model", "sub": "S+5", "key": "Shift+5", "color": "#22C55E" },
+        "10": { "label": "LiveCode", "sub": "C+A+F11", "key": "Ctrl+Alt+F11", "color": "#EC4899" },
+
+        "11": { "label": "Persp", "sub": "Alt+G", "key": "Alt+G", "color": "#38BDF8" },
+        "12": { "label": "Left", "sub": "Alt+K", "key": "Alt+K", "color": "#38BDF8" },
+        "13": { "label": "Top", "sub": "Alt+J", "key": "Alt+J", "color": "#38BDF8" },
+        "14": { "label": "Front", "sub": "Alt+H", "key": "Alt+H", "color": "#38BDF8" },
+        "15": { "label": "Rename", "sub": "F2", "key": "F2", "color": "#A78BFA" },
+
+        "16": { "label": "Copy", "sub": "Ctrl+C", "key": "Ctrl+C", "color": "#94A3B8" },
+        "17": { "label": "Paste", "sub": "Ctrl+V", "key": "Ctrl+V", "color": "#94A3B8" },
+        "18": { "label": "Sim", "sub": "Alt+S", "key": "Alt+S", "color": "#22C55E" },
+        "19": { "label": "Console", "sub": "~", "key": "`", "color": "#EC4899" },
+
+        "wheel_up":    { "label": "Rot +", "sub": "Shift+]", "key": "Shift+]", "color": "#38BDF8" },
+        "wheel_click": { "label": "Drawer", "sub": "C+Spc", "key": "Ctrl+Space", "color": "#38BDF8" },
+        "wheel_down":  { "label": "Rot -", "sub": "Shift+[", "key": "Shift+[", "color": "#38BDF8" },
+
+        "thumb_top":   { "label": "Alt", "key": "Alt", "color": "#E2E8F0" },
+
+        "dpad_up":     { "label": "Play", "sub": "Alt+P", "key": "Alt+P", "color": "#22C55E" },
+        "dpad_left":   { "label": "Browse", "sub": "Ctrl+B", "key": "Ctrl+B", "color": "#F59E0B" },
+        "dpad_right":  { "label": "Full", "sub": "F11", "key": "F11", "color": "#A855F7" },
+        "dpad_down":   { "label": "Save", "sub": "Ctrl+S", "key": "Ctrl+S", "color": "#3B82F6" },
+
+        "20":          { "label": "Hypershift", "sub": "Active", "key": "F13", "color": "#C084FC" }
+      }
+    }
+  ]
+}
